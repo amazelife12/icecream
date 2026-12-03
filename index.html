@@ -56,6 +56,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 
 <h2>⭐ 額外任務 Bonus Mission</h2>
 <div id="bonus"></div>
+<p class="sub" style="font-size:.8rem;margin-top:24px">配音：elevenlabs.io</p>
 </main>
 <script>
 const F=[["Strawberry","草莓","🍓","#ff9db5"],["Chocolate","巧克力","🍫","#8a5638"],["Pistachio","開心果","🌰","#b7d487"],["Guava","芭樂","🍈","#f7b3a6"]];
@@ -112,7 +113,8 @@ function speak(text){
     const fail=()=>{$("status").textContent="聲音播放失敗，請再點一次，並確認媒體音量。";res(false)};
     const id=run;
     player.src=AUDIO[text];
-    player.defaultPlaybackRate=player.playbackRate={0.6:.75,0.8:.9,1:1}[s.rate];
+    player.defaultPlaybackRate=player.playbackRate={0.6:.65,0.8:.85,1:1.1}[s.rate];
+    player.onplaying=()=>{player.playbackRate=player.defaultPlaybackRate};
     player.onended=()=>res(true);
     player.onerror=()=>id===run?fail():res(false);
     player.onpause=()=>{if(!player.ended)res(false)};
