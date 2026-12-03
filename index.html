@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>冰淇淋點餐英文練習</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@500;800&display=swap">
+<style>
+/* 版面：招牌 → 選口味與份量 → 聊天泡泡對話 */
+:root{--bg:#fff3f6;--card:#ffffff;--ink:#4a2a24;--pink:#d93d73;--mint:#d5f2e6;--lemon:#fff0b8;--line:#f4c4d3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1b20;--card:#3a272e;--ink:#ffeef2;--pink:#ff8fb4;--mint:#214a3c;--lemon:#54471c;--line:#6b4350;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2a1b20;--card:#3a272e;--ink:#ffeef2;--pink:#ff8fb4;--mint:#214a3c;--lemon:#54471c;--line:#6b4350;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.5 Fredoka,"Noto Sans TC",sans-serif}
+main{max-width:600px;margin:auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{text-align:center;color:var(--pink);font-size:1.8rem;margin:4px 0}
+h2{font-size:1.1rem;margin:24px 0 8px}
+.sub{text-align:center;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 14px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--lemon);border-color:var(--pink)}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+#cone{display:block;margin:12px auto 0}
+.line{display:flex;flex-direction:column;align-items:flex-start;margin:12px 0}
+.line.me{align-items:flex-end}
+.who{font-size:.8rem;margin:0 8px}
+.say{max-width:88%;text-align:left;background:var(--card)}
+.me .say{background:var(--mint)}
+.say b{display:block;font-size:1.25rem;font-weight:600}
+.say span{font-size:.9rem}
+.say.on{border-color:var(--pink);border-width:4px}
+#status{min-height:1.5em;text-align:center;color:var(--pink);margin:4px 0}
+</style>
+<main>
+<h1>🍦 冰淇淋點餐英文練習</h1>
+<p class="sub">Let's order ice cream!</p>
+<svg id="cone" width="110" height="150" viewBox="0 0 110 150" aria-hidden="true"></svg>
+
+<h2>① 選口味 Flavor</h2>
+<div class="row" id="f1"></div>
+<h2>② 杯子或餅乾酥杯 Cup or cone</h2>
+<div class="row" id="cup"></div>
+<h2>③ 開口說 Let's talk</h2>
+<p style="margin:0">點一下句子就能聽配音，用兒童音調配音。</p>
+<div class="row" id="speed"></div>
+<div class="row">
+<button id="all">▶ 聽全部對話</button>
+<button id="role">🙋 我當客人（輪到我時會停下來）</button>
+<button id="stop">■ 停止</button>
+</div>
+<p id="status" role="status"></p>
+<div id="chat"></div>
+
+<h2>⭐ 額外任務 Bonus Mission</h2>
+<div id="bonus"></div>
+</main>
+<script>
+const F=[["Strawberry","草莓","🍓","#ff9db5"],["Chocolate","巧克力","🍫","#8a5638"],["Pistachio","開心果","🌰","#b7d487"],["Guava","芭樂","🍈","#f7b3a6"]];
+const s={a:0,c:1,rate:.8};
+const $=id=>document.getElementById(id);
+let run=0,next=null;
+
+function choices(id,list,cur,pick){
+  $(id).replaceChildren(...list.map(([label,val])=>{
+    const b=document.createElement("button");
+    b.textContent=label;b.setAttribute("aria-pressed",val===cur);
+    b.onclick=()=>{stop();pick(val);render()};
+    return b;
+  }));
+}
+function dialog(){
+  const en=F[s.a][0],zh=F[s.a][1];
+  return [
+    [0,"Hello! Welcome!","哈囉！歡迎光臨！"],
+    [1,"Hi! Ice cream, please.","嗨！我要買冰淇淋。"],
+    [0,"Which flavor do you like?","你想要什麼口味？"],
+    [1,en+", please.","請給我"+zh+"。"],
+    [0,"Cup or cone?","要杯子還是餅乾酥杯？"],
+    [1,s.c?"A cone, please.":"A cup, please.",s.c?"請給我餅乾酥杯。":"請給我杯子。"],
+    [1,"How much is it?","多少錢？"],
+    [0,"It's sixty NT dollars.","總共是 60 元。"],
+    [1,"Here you are.","給你。"],
+    [0,"Thank you! Enjoy your ice cream!","謝謝！請享用你的冰淇淋！"],
+    [1,"Thank you! Bye-bye!","謝謝！掰掰！"]
+  ];
+}
+const bonus=[
+  [1,"Can I try the bonus mission?","我可以挑戰額外任務嗎？"],
+  [0,"Sure! Play a mini game.","當然！任務1：玩一個小遊戲。"],
+  [0,"Watch the video.","任務2：觀看影片。"],
+  [0,"Choose your favorite flavor.","任務3：選擇你最喜歡的口味。"],
+  [1,"I like "+"strawberry best!","我最喜歡草莓！"],
+  [0,"All done! Here is your cookie!","完成了！這是你的餅乾！"]
+];
+function bubbles(id,lines){
+  $(id).replaceChildren(...lines.map(([me,en,zh])=>{
+    const d=document.createElement("div");d.className="line"+(me?" me":"");
+    d.innerHTML='<div class="who">'+(me?"🧒 客人":"🧑‍🍳 老闆")+'</div><button class="say"><b></b><span></span></button>';
+    d.querySelector("b").textContent=en+" 🔊";d.querySelector("span").textContent=zh;
+    d.querySelector("button").onclick=()=>{stop();speak(en,me)};
+    return d;
+  }));
+}
+// 優先用兒童語音 Ana（部分瀏覽器才有），沒有就用一般語音調高音調
+function voice(){
+  const v=speechSynthesis.getVoices().filter(x=>/^en[-_]US/i.test(x.lang));
+  for(const n of ["Ana","Jenny","Aria","Samantha","Google US English","Ava","Allison","Susan","Zira"]){
+    const hit=v.find(x=>new RegExp("\\b"+n+"\\b").test(x.name));if(hit)return hit;
+  }
+  return v[0];
+}
+function speak(text,me){
+  return new Promise(res=>{
+    if(!window.speechSynthesis){$("status").textContent="這個瀏覽器無法播放聲音，請改用 Safari 或 Chrome。";return res(false)}
+    const u=new SpeechSynthesisUtterance(text.replace("NT","N T"));
+    u.lang="en-US";u.rate=s.rate;const v=voice();if(v)u.voice=v;
+    const child=v&&/\bAna\b/.test(v.name);
+    u.pitch=child?(me?1.15:1.05):(me?2:1.8);
+    u.onend=()=>res(true);u.onerror=()=>res(false);
+    speechSynthesis.speak(u);
+  });
+}
+function stop(){
+  run++;next=null;
+  window.speechSynthesis&&speechSynthesis.cancel();
+  $("status").textContent="";
+  document.querySelectorAll(".on").forEach(e=>e.classList.remove("on"));
+  $("role").textContent="🙋 我當客人（輪到我時會停下來）";
+}
+async function play(role){
+  if(role&&next){const go=next;next=null;go();return}
+  stop();const id=run,lines=dialog(),btns=$("chat").querySelectorAll(".say");
+  for(let i=0;i<lines.length;i++){
+    if(id!==run)return;
+    btns.forEach(b=>b.classList.remove("on"));btns[i].classList.add("on");
+    btns[i].scrollIntoView({block:"nearest"});
+    if(role&&lines[i][0]){
+      $("status").textContent="換你說！說完按「我說完了」";
+      $("role").textContent="✅ 我說完了";
+      $("role").scrollIntoView({block:"nearest"});
+      await new Promise(r=>next=r);
+      if(id!==run)return;
+      $("status").textContent="";
+    }else{
+      if(!await speak(lines[i][1],lines[i][0]))return;
+      await new Promise(r=>setTimeout(r,600));
+    }
+  }
+  if(id===run){stop();$("status").textContent="🎉 Great job! 你好棒！"}
+}
+function render(){
+  const opts=F.map((f,i)=>[f[2]+" "+f[0]+" "+f[1],i]);
+  choices("f1",opts,s.a,v=>s.a=v);
+  choices("cup",[["🥣 Cup 杯子",0],["🍦 Cone 餅乾酥杯",1]],s.c,v=>s.c=v);
+  choices("speed",[["🐢 慢慢說",.6],["🙂 適中",.8],["🐇 一般",1]],s.rate,v=>s.rate=v);
+  const ball=(y,i)=>'<circle cx="55" cy="'+y+'" r="30" fill="'+F[i][3]+'"/>';
+  $("cone").innerHTML=(s.c?'<path d="M28 90H82L55 148Z" fill="#e0a158"/>':'<path d="M22 90H88L79 140H31Z" fill="#8fd0ea"/>')+ball(72,s.a)+'<g fill="#4a2a24"><circle cx="45" cy="70" r="3"/><circle cx="65" cy="70" r="3"/></g><path d="M48 79q7 7 14 0" fill="none" stroke="#4a2a24" stroke-width="2.5" stroke-linecap="round"/>';
+  bubbles("chat",dialog());
+}
+$("all").onclick=()=>play(false);
+$("role").onclick=()=>play(true);
+$("stop").onclick=stop;
+render();bubbles("bonus",bonus);
+</script>
+
+</body></html>
