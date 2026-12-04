@@ -31,6 +31,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .say span{font-size:.9rem}
 .say.on{border-color:var(--pink);border-width:4px}
 #status{min-height:1.5em;text-align:center;color:var(--pink);margin:4px 0}
+#done{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(90%,420px);padding:16px;font-size:1.25rem;background:var(--lemon);border:3px solid var(--pink);box-shadow:0 4px 14px #0004;z-index:5}
 </style>
 </head>
 <body>
@@ -48,14 +49,16 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <div class="row" id="speed"></div>
 <div class="row">
 <button id="all">▶ 聽全部對話</button>
-<button id="role">🙋 我當客人（輪到我時會停下來）</button>
+<button id="role">🙋 我當客人（輪到我時按「說完了」才繼續）</button>
 <button id="stop">■ 停止</button>
 </div>
 <p id="status" role="status"></p>
 <div id="chat"></div>
+<button id="done" hidden>🗣️ 換你說！說完按這裡 ✅</button>
 
 <h2>⭐ 額外任務 Bonus Mission</h2>
 <div id="bonus"></div>
+<p class="sub" style="font-size:.8rem;margin-top:24px">配音：elevenlabs.io</p>
 </main>
 <script>
 const F=[["Strawberry","草莓","🍓","#ff9db5"],["Chocolate","巧克力","🍫","#8a5638"],["Pistachio","開心果","🌰","#b7d487"],["Guava","芭樂","🍈","#f7b3a6"]];
@@ -100,7 +103,7 @@ function bubbles(id,lines){
     const d=document.createElement("div");d.className="line"+(me?" me":"");
     d.innerHTML='<div class="who">'+(me?"🧒 客人":"🧑‍🍳 老闆")+'</div><button class="say"><b></b><span></span></button>';
     d.querySelector("b").textContent=en+" 🔊";d.querySelector("span").textContent=zh;
-    d.querySelector("button").onclick=()=>{stop();speak(en)};
+    d.querySelector("button").onclick=()=>{if(!(next&&me))stop();speak(en)};
     return d;
   }));
 }
@@ -121,23 +124,23 @@ function speak(text){
   });
 }
 function stop(){
-  run++;next=null;
+  run++;next=null;$("done").hidden=true;
   player.onerror=player.onended=null;player.pause();
   $("status").textContent="";
   document.querySelectorAll(".on").forEach(e=>e.classList.remove("on"));
-  $("role").textContent="🙋 我當客人（輪到我時會停下來）";
+  $("role").textContent="🙋 我當客人（輪到我時按「說完了」才繼續）";
 }
 async function play(role){
-  if(role&&next){const go=next;next=null;go();return}
+  if(role&&next){const go=next;next=null;$("done").hidden=true;go();return}
   stop();const id=run,lines=dialog(),btns=$("chat").querySelectorAll(".say");
   for(let i=0;i<lines.length;i++){
     if(id!==run)return;
     btns.forEach(b=>b.classList.remove("on"));btns[i].classList.add("on");
-    btns[i].scrollIntoView({block:"nearest"});
+    btns[i].scrollIntoView({block:"center"});
     if(role&&lines[i][0]){
       $("status").textContent="換你說！說完按「我說完了」";
       $("role").textContent="✅ 我說完了";
-      $("role").scrollIntoView({block:"nearest"});
+      $("done").hidden=false;
       await new Promise(r=>next=r);
       if(id!==run)return;
       $("status").textContent="";
@@ -160,6 +163,7 @@ function render(){
 $("all").onclick=()=>play(false);
 $("role").onclick=()=>play(true);
 $("stop").onclick=stop;
+$("done").onclick=()=>play(true);
 render();bubbles("bonus",bonus);
 </script>
 </body>
